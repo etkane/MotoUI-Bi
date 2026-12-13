@@ -1,4 +1,4 @@
-package io.github.bicang.mototweaklite
+package io.github.etkane.motouibi
 
 import android.app.Activity
 import android.content.SharedPreferences

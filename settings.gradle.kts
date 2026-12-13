@@ -15,5 +15,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MotoTweakLite"
+rootProject.name = "MotoUI-Bi"
 include(":app")

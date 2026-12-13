@@ -1,4 +1,4 @@
-package io.github.bicang.mototweaklite
+package io.github.etkane.motouibi
 
 import android.util.Log
 import com.highcapable.yukihookapi.hook.entity.YukiBaseHooker
@@ -12,7 +12,7 @@ import de.robv.android.xposed.XposedHelpers
  */
 object LauncherHooker : YukiBaseHooker() {
 
-    private const val TAG = "MotoTweakLite"
+    private const val TAG = "MotoUI-Bi"
 
     override fun onHook() {
         hookGrid()

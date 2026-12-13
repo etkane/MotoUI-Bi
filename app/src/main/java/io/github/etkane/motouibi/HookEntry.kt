@@ -1,4 +1,4 @@
-package io.github.bicang.mototweaklite
+package io.github.etkane.motouibi
 
 import android.util.Log
 import com.highcapable.yukihookapi.YukiHookAPI
@@ -6,15 +6,15 @@ import com.highcapable.yukihookapi.annotation.xposed.InjectYukiHookWithXposed
 import com.highcapable.yukihookapi.hook.xposed.proxy.IYukiHookXposedInit
 
 /**
- * MotoTweakLite 模块入口。
+ * MotoUI-Bi 模块入口。
  * 当前功能：桌面网格行列 / Dock 数量 / 小部件自由缩放 + 状态栏电池样式。
  * 设置值通过共享 prefs 从设置界面传入，每次 Hook 回调都重新读取。
- * 验证日志 tag：MotoTweakLite
+ * 验证日志 tag：MotoUI-Bi
  */
-@InjectYukiHookWithXposed(modulePackageName = "io.github.bicang.mototweaklite")
+@InjectYukiHookWithXposed(modulePackageName = "io.github.etkane.motouibi")
 object HookEntry : IYukiHookXposedInit {
 
-    private const val TAG = "MotoTweakLite"
+    private const val TAG = "MotoUI-Bi"
     private const val LAUNCHER = "com.motorola.launcher3"
     private const val SYSTEMUI = "com.android.systemui"
 

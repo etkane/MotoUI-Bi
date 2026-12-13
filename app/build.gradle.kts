@@ -6,10 +6,10 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
-val moduleApplicationId = "io.github.bicang.mototweaklite"
+val moduleApplicationId = "io.github.etkane.motouibi"
 
 android {
-    namespace = "io.github.bicang.mototweaklite"
+    namespace = "io.github.etkane.motouibi"
     compileSdk = 37
     buildToolsVersion = "37.0.0"
 

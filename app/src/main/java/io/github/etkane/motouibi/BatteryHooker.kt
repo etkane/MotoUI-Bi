@@ -1,4 +1,4 @@
-package io.github.bicang.mototweaklite
+package io.github.etkane.motouibi
 
 import android.graphics.Color
 import android.util.Log
@@ -22,7 +22,7 @@ import kotlin.math.roundToInt
  */
 object BatteryHooker : YukiBaseHooker() {
 
-    private const val TAG = "MotoTweakLite"
+    private const val TAG = "MotoUI-Bi"
     private const val BATTERY_METER_VIEW = "com.android.systemui.battery.BatteryMeterView"
 
     // 电池样式每次从共享设置读取（默认 PILL），改设置后状态栏重建即生效

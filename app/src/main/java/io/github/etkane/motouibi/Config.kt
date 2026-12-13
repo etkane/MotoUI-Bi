@@ -1,4 +1,4 @@
-package io.github.bicang.mototweaklite
+package io.github.etkane.motouibi
 
 import android.content.Context
 import com.highcapable.yukihookapi.hook.xposed.prefs.YukiHookPrefsBridge
@@ -6,18 +6,18 @@ import java.io.File
 
 /**
  * 设置界面与 Hook 进程之间的“共享小本子”契约。
- * 两边用同一个文件名 mototweaklite_prefs，读写同一份 XML。
+ * 两边用同一个文件名 motouibi_prefs，读写同一份 XML。
  */
 object Config {
-    const val PREFS_NAME = "mototweaklite_prefs"
+    const val PREFS_NAME = "motouibi_prefs"
 
     /**
      * 设置界面与 Hook 之间的“公共配置文件”。
      * 放在 /sdcard/Download 下，双方用 root 读写，绕开被 LSPosed 重定向的 SharedPreferences。
      * 格式：每行 键=值，例如 grid_columns=7
      */
-    const val CONFIG_FILE = "/sdcard/Download/mototweaklite_config.txt"
-    const val CONFIG_FILE_ALT = "/data/local/tmp/mototweaklite_config.txt"
+    const val CONFIG_FILE = "/sdcard/Download/motouibi_config.txt"
+    const val CONFIG_FILE_ALT = "/data/local/tmp/motouibi_config.txt"
 
     const val KEY_COLUMNS = "grid_columns"
     const val KEY_ROWS = "grid_rows"
