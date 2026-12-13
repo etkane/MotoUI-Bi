@@ -1,0 +1,19 @@
+# 本机 SDK 路径配置（含个人路径，绝不上传）
+local.properties
+
+# Gradle 构建缓存与产物
+.gradle/
+.kotlin/
+build/
+**/build/
+*.iml
+.idea/
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# 签名密钥（如以后启用正式签名）
+*.jks
+*.keystore
+signing.properties

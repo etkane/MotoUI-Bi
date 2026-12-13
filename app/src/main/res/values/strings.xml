@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MotoUI-Bi</string>
+    <string name="xposed_description">MotoUI-Bi — 摩托罗拉系统精简定制模块（作者 毕沧 Bi Cang）。支持桌面网格行列、Dock 数量、小部件自由缩放与状态栏电池样式，可在设置界面调整。</string>
+    <string-array name="xposed_scope">
+        <item>com.motorola.launcher3</item>
+        <item>com.android.systemui</item>
+    </string-array>
+</resources>
