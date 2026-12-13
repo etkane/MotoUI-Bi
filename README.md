@@ -5,6 +5,9 @@
 > [Devola-Sun/Motorola-Tweak-Mod](https://github.com/Devola-Sun/Motorola-Tweak-Mod) 重写，
 > 去掉了原应用中会崩溃的部分，只保留稳定、实用的功能，并提供可视化中文设置界面。
 
+> **应用 ID（Application ID）**：`io.github.etkane.motouibi`
+> 本项目已提交至 LSPosed / Vector 官方模块仓库。
+
 ## 功能
 
 | 功能 | 说明 | 作用范围 |
