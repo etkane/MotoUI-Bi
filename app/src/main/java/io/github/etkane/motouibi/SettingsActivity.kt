@@ -1,6 +1,7 @@
 package io.github.etkane.motouibi
 
 import android.app.Activity
+import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.Canvas
 import android.graphics.Color
@@ -8,6 +9,7 @@ import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
+import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -30,6 +32,7 @@ class SettingsActivity : Activity() {
     private var dock = Config.DEFAULT_DOCK
     private var battery = Config.DEFAULT_BATTERY
     private var widgetResize = Config.DEFAULT_WIDGET_RESIZE
+    private var hideLabel = Config.DEFAULT_HIDE_LABEL
 
     // 7 种电池样式，点击时按顺序循环切换
     private val batteryStyles = listOf(
@@ -50,7 +53,11 @@ class SettingsActivity : Activity() {
     private lateinit var tvDock: TextView
     private lateinit var tvBattery: TextView
     private lateinit var tvWidget: TextView
+    private lateinit var tvHideLabel: TextView
     private lateinit var batteryPreview: ImageView
+
+    // GitHub 仓库（版本对比 / 更新下载）
+    private val githubReleases = "https://github.com/etkane/MotoUI-Bi/releases"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -69,14 +76,20 @@ class SettingsActivity : Activity() {
         root.addView(header("MotoUI-Bi"))
         root.addView(sub("摩托罗拉系统精简定制 · 改动后需让桌面/状态栏重建才生效"))
 
+        // 版本信息 + GitHub 更新入口
+        root.addView(section("版本 / 更新"))
+        root.addView(sub("当前版本：${BuildConfig.VERSION_NAME}（版本号 ${BuildConfig.VERSION_CODE}）· 作者 毕沧 Bi Cang"))
+        root.addView(button("在 GitHub 查看最新版本 / 下载更新") { openGithub() })
+
         root.addView(section("桌面网格"))
         tvColumns = stepper(root, "每行图标数（列）", Config.KEY_COLUMNS, columns) { columns = it }
         tvRows = stepper(root, "每列图标数（行）", Config.KEY_ROWS, rows) { rows = it }
         tvDock = stepper(root, "底部固定图标数", Config.KEY_DOCK, dock) { dock = it }
+        tvHideLabel = toggler(root, "隐藏应用图标文字", hideLabel, Config.KEY_HIDE_LABEL) { hideLabel = it }
 
         root.addView(section("状态栏 / 小部件"))
         tvBattery = batteryRow(root, battery) { battery = it }
-        tvWidget = toggler(root, "小部件自由缩放", widgetResize) { widgetResize = it }
+        tvWidget = toggler(root, "小部件自由缩放", widgetResize, Config.KEY_WIDGET_RESIZE) { widgetResize = it }
 
         root.addView(section("生效方式"))
         root.addView(sub("改网格/Dock/缩放：点第一个按钮，不会锁屏。改电池样式：点第二个按钮，会短暂锁屏（Android 机制，无法避免）。"))
@@ -88,6 +101,7 @@ class SettingsActivity : Activity() {
             dock = Config.DEFAULT_DOCK
             battery = Config.DEFAULT_BATTERY
             widgetResize = Config.DEFAULT_WIDGET_RESIZE
+            hideLabel = Config.DEFAULT_HIDE_LABEL
             saveAll()
             refresh()
             Toast.makeText(this, "已恢复默认，记得让桌面重建", Toast.LENGTH_SHORT).show()
@@ -103,6 +117,7 @@ class SettingsActivity : Activity() {
         dock = prefs.getInt(Config.KEY_DOCK, Config.DEFAULT_DOCK)
         battery = Config.normalizeBattery(prefs.getString(Config.KEY_BATTERY, Config.DEFAULT_BATTERY))
         widgetResize = prefs.getBoolean(Config.KEY_WIDGET_RESIZE, Config.DEFAULT_WIDGET_RESIZE)
+        hideLabel = prefs.getBoolean(Config.KEY_HIDE_LABEL, Config.DEFAULT_HIDE_LABEL)
     }
 
     private fun saveAll() {
@@ -112,6 +127,7 @@ class SettingsActivity : Activity() {
             .putInt(Config.KEY_DOCK, dock)
             .putString(Config.KEY_BATTERY, battery)
             .putBoolean(Config.KEY_WIDGET_RESIZE, widgetResize)
+            .putBoolean(Config.KEY_HIDE_LABEL, hideLabel)
             .commit()
         writeConfigFile()
     }
@@ -123,19 +139,43 @@ class SettingsActivity : Activity() {
      * 用 root 写 /data/local/tmp（所有进程可读），绕开被 LSPosed 重定向的 SharedPreferences。
      */
     private fun writeConfigFile() {
-        val content = buildString {
-            append(Config.KEY_COLUMNS).append('=').append(columns).append('\n')
-            append(Config.KEY_ROWS).append('=').append(rows).append('\n')
-            append(Config.KEY_DOCK).append('=').append(dock).append('\n')
-            append(Config.KEY_BATTERY).append('=').append(battery).append('\n')
-            append(Config.KEY_WIDGET_RESIZE).append('=').append(widgetResize).append('\n')
-        }.replace("'", "'\\''")
-        val cmd = "printf '%s' '$content' > ${Config.CONFIG_FILE_ALT}; chmod 644 ${Config.CONFIG_FILE_ALT}"
-        runRoot(cmd)
+        val alt = Config.CONFIG_FILE_ALT
+        val main = Config.CONFIG_FILE
+        // 【根因修复】Kotlin 把 Boolean 插值进字符串会得到首字母大写的 "True"/"False"，
+        // 而 Hook 侧 toBooleanStrictOrNull() 只认小写 true/false → 解析失败回退默认值，
+        // 隐藏开关因此永远不生效（小部件开关默认值恰好也是 true 才看似正常）。
+        // 这里显式 .lowercase() 保证写入的是标准小写 true/false。
+        // 【根因修复2】runRoot 逐行把命令喂给 su，每行是独立 shell，跨行变量会丢失，
+        // 导致 chown 拿到空值 0:0（root），主配置变成 root:root + 600，桌面进程读不了。
+        // 把「取属主」和「chown」合并成一条命令，命令替换在同一 shell 内求值即可修复。
+        // 【根因修复3】KernelSU 的 su 默认继承应用的 mount namespace，看不到其它应用的
+        // /data/data 私有目录；runRoot 里对涉及 /data/data 的命令用 `su -M` 切到全局命名空间。
+        val wResize = widgetResize.toString().lowercase()
+        val wHide = hideLabel.toString().lowercase()
+        val printfLine = "printf '%s\\n' 'grid_columns=$columns' 'grid_rows=$rows' " +
+            "'dock_icons=$dock' 'battery_style=$battery' " +
+            "'widget_free_resize=$wResize' 'hide_icon_label=$wHide'"
+        runRoot(
+            "mkdir -p /data/data/com.motorola.launcher3/files",
+            "$printfLine > $main",
+            "chown \$(stat -c %u:%g /data/data/com.motorola.launcher3) $main",
+            "chmod 600 $main",
+            "$printfLine > $alt",
+            "chmod 644 $alt",
+            "sync"
+        )
         Config.makeWorldReadable(this)
     }
 
     /** 用 root 权限强制重启桌面和状态栏，让 Hook 重新注入并读取新设置。 */
+    private fun openGithub() {
+        runCatching {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(githubReleases)))
+        }.onFailure {
+            Toast.makeText(this, "打开失败：请安装浏览器后重试", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun restartAndApply() {
         saveAll()
         Toast.makeText(this, "正在重启桌面，请稍候…", Toast.LENGTH_SHORT).show()
@@ -177,7 +217,9 @@ class SettingsActivity : Activity() {
 
     private fun runRoot(vararg commands: String): Boolean {
         return try {
-            val process = Runtime.getRuntime().exec("su")
+            // 用 -M 切到全局 mount namespace：默认 su 继承应用命名空间，
+            // 看不到其它应用(/data/data/com.motorola.launcher3)的私有目录。
+            val process = Runtime.getRuntime().exec(if (commands.any { it.contains("/data/data/") }) "su -M" else "su")
             val writer = process.outputStream.bufferedWriter()
             commands.forEach { writer.write(it); writer.newLine() }
             writer.write("exit"); writer.newLine()
@@ -195,6 +237,7 @@ class SettingsActivity : Activity() {
             tvDock.text = "$dock"
             tvBattery.text = batteryLabels[battery] ?: battery
             tvWidget.text = if (widgetResize) "已开启" else "已关闭"
+            tvHideLabel.text = if (hideLabel) "已开启" else "已关闭"
             updateBatteryPreview()
         }
     }
@@ -252,18 +295,18 @@ class SettingsActivity : Activity() {
             if (value > Config.MIN_GRID) {
                 value--
                 prefs.edit().putInt(key, value).commit()
+                onChanged(value)
                 flush()
                 display.text = "$value"
-                onChanged(value)
             }
         }
         plus.setOnClickListener {
             if (value < Config.MAX_GRID) {
                 value++
                 prefs.edit().putInt(key, value).commit()
+                onChanged(value)
                 flush()
                 display.text = "$value"
-                onChanged(value)
             }
         }
         row(container).apply {
@@ -310,7 +353,8 @@ class SettingsActivity : Activity() {
 
     /** 缩放开关行：整行可点击切换，无按钮。 */
     private fun toggler(
-        container: LinearLayout, labelText: String, initial: Boolean, onChanged: (Boolean) -> Unit
+        container: LinearLayout, labelText: String, initial: Boolean,
+        prefKey: String, onChanged: (Boolean) -> Unit
     ): TextView {
         val display = TextView(this).apply {
             text = if (initial) "已开启" else "已关闭"
@@ -318,11 +362,14 @@ class SettingsActivity : Activity() {
             setTextColor(Color.rgb(0x1A, 0x1A, 0x1E))
         }
         val clicker = View.OnClickListener {
-            widgetResize = !widgetResize
-            prefs.edit().putBoolean(Config.KEY_WIDGET_RESIZE, widgetResize).commit()
+            val current = prefs.getBoolean(prefKey, initial)
+            val next = !current
+            prefs.edit().putBoolean(prefKey, next).commit()
+            // 【修复】必须先更新全局状态变量，再 flush() 写配置，
+            // 否则 writeConfigFile() 读到的还是旧值（界面开了但配置写的是关）。
+            onChanged(next)
             flush()
-            display.text = if (widgetResize) "已开启" else "已关闭"
-            onChanged(widgetResize)
+            display.text = if (next) "已开启" else "已关闭"
         }
         val theRow = row(container)
         theRow.setOnClickListener(clicker)

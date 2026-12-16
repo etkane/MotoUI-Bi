@@ -15,6 +15,7 @@
 | 桌面网格行列 | 每行图标数、每列图标数均可调（4–10） | `com.motorola.launcher3` |
 | 底部 Dock 图标数 | 屏幕底部固定图标数量可调 | `com.motorola.launcher3` |
 | 小部件自由缩放 | 解除桌面小部件缩放限制 | `com.motorola.launcher3` |
+| 隐藏应用图标文字 | 开关控制桌面图标下方文字的显示/隐藏 | `com.motorola.launcher3` |
 | 状态栏电池样式 | 7 种样式，充电时用颜色区分 | `com.android.systemui` |
 
 电池 7 种样式：系统原生 / 隐藏图标 / 仅数字 / 圆环 / 圆环+数字 / 药丸 / 药丸+数字。

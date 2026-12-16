@@ -17,8 +17,8 @@ android {
         applicationId = moduleApplicationId
         minSdk = 36
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0-demo"
+        versionCode = 12
+        versionName = "0.2.1 (2026-12-14)"
     }
 
     buildTypes {

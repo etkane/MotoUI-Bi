@@ -16,7 +16,9 @@ object Config {
      * 放在 /sdcard/Download 下，双方用 root 读写，绕开被 LSPosed 重定向的 SharedPreferences。
      * 格式：每行 键=值，例如 grid_columns=7
      */
-    const val CONFIG_FILE = "/sdcard/Download/motouibi_config.txt"
+    // 桌面进程自己的私有目录：SELinux(app_data_file) 放行，Hook 侧能稳定读到。
+    // 由设置界面用 root 写入并 chown 给桌面 uid。
+    const val CONFIG_FILE = "/data/data/com.motorola.launcher3/files/motouibi_config.txt"
     const val CONFIG_FILE_ALT = "/data/local/tmp/motouibi_config.txt"
 
     const val KEY_COLUMNS = "grid_columns"
@@ -24,6 +26,7 @@ object Config {
     const val KEY_DOCK = "dock_icons"
     const val KEY_BATTERY = "battery_style"
     const val KEY_WIDGET_RESIZE = "widget_free_resize"
+    const val KEY_HIDE_LABEL = "hide_icon_label"
 
     // 默认值（同时也是合法范围）
     const val DEFAULT_COLUMNS = 6
@@ -31,6 +34,7 @@ object Config {
     const val DEFAULT_DOCK = 6
     const val DEFAULT_BATTERY = "PILL"   // 见 BATTERY_STYLES
     const val DEFAULT_WIDGET_RESIZE = true
+    const val DEFAULT_HIDE_LABEL = false
 
     const val MIN_GRID = 4
     const val MAX_GRID = 10
@@ -91,6 +95,11 @@ object Config {
         ?: hookPrefs?.getInt(KEY_DOCK, DEFAULT_DOCK) ?: DEFAULT_DOCK
     fun battery(): String = normalizeBattery(readFileValue(KEY_BATTERY)
         ?: hookPrefs?.getString(KEY_BATTERY, DEFAULT_BATTERY))
-    fun widgetResize(): Boolean = readFileValue(KEY_WIDGET_RESIZE)?.toBooleanStrictOrNull()
+    // 【修复】历史版本把 Kotlin Boolean 直接插值成 "True"/"False"（首字母大写），
+    // toBooleanStrictOrNull 只认小写会解析失败 → 一律回退默认值（隐藏功能因此永远失效）。
+    // 这里统一小写后再解析，兼容新旧大小写。
+    fun widgetResize(): Boolean = readFileValue(KEY_WIDGET_RESIZE)?.lowercase()?.toBooleanStrictOrNull()
         ?: hookPrefs?.getBoolean(KEY_WIDGET_RESIZE, DEFAULT_WIDGET_RESIZE) ?: DEFAULT_WIDGET_RESIZE
+    fun hideLabel(): Boolean = readFileValue(KEY_HIDE_LABEL)?.lowercase()?.toBooleanStrictOrNull()
+        ?: hookPrefs?.getBoolean(KEY_HIDE_LABEL, DEFAULT_HIDE_LABEL) ?: DEFAULT_HIDE_LABEL
 }
